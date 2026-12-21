@@ -1,0 +1,12 @@
+{
+  "name": "agronout-messenger",
+  "version": "1.0.0",
+  "description": "Корпоративный On-Premise мессенджер для ООО «Агроноут» (True Fields)",
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix client install && npm --prefix server run db:init && npm --prefix client run electron:build:ts",
+    "server:dev": "npm --prefix server run dev",
+    "client:dev": "npm --prefix client run dev",
+    "client:electron": "npm --prefix client run electron:dev",
+    "build:all": "npm --prefix server run build && npm --prefix client run build && npm --prefix client run electron:build:ts"
+  }
+}

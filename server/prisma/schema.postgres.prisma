@@ -1,0 +1,132 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                 String           @id @default(uuid())
+  email              String           @unique
+  password           String
+  fullName           String
+  position           String
+  role               String           @default("Сотрудник")
+  avatarUrl          String?
+  twoFactorSecret    String?
+  isTwoFactorEnabled Boolean          @default(false)
+  lastSeen           DateTime         @default(now())
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  memberships        ChatMember[]
+  sentMessages       Message[]        @relation("UserMessages")
+  messageReceipts    MessageReceipt[]
+  pinnedMessages     PinnedMessage[]
+
+  @@map("users")
+}
+
+model Chat {
+  id             String          @id @default(uuid())
+  name           String?
+  description    String?
+  avatarUrl      String?
+  isGroup        Boolean         @default(false)
+  isConfidential Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  members        ChatMember[]
+  messages       Message[]
+  pinnedMessages PinnedMessage[]
+
+  @@map("chats")
+}
+
+model ChatMember {
+  id                String    @id @default(uuid())
+  chatId            String
+  userId            String
+  role              String    @default("MEMBER")
+  lastReadMessageId String?
+  joinedAt          DateTime  @default(now())
+
+  chat              Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+  @@map("chat_members")
+}
+
+model Message {
+  id          String           @id @default(uuid())
+  chatId      String
+  senderId    String
+  content     String
+  isEncrypted Boolean          @default(false)
+  iv          String?
+  authTag     String?
+  isEdited    Boolean          @default(false)
+  replyToId   String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  chat        Chat             @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender      User             @relation("UserMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo     Message?         @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies     Message[]        @relation("MessageReplies")
+  attachments Attachment[]
+  receipts    MessageReceipt[]
+  pins        PinnedMessage[]
+
+  @@map("messages")
+}
+
+model Attachment {
+  id           String   @id @default(uuid())
+  messageId    String
+  originalName String
+  fileName     String
+  filePath     String
+  fileType     String
+  fileSize     Int
+  mimeType     String
+  createdAt    DateTime @default(now())
+
+  message      Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("attachments")
+}
+
+model MessageReceipt {
+  id        String    @id @default(uuid())
+  messageId String
+  userId    String
+  status    String    @default("DELIVERED")
+  readAt    DateTime?
+  updatedAt DateTime  @updatedAt
+
+  message   Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@map("message_receipts")
+}
+
+model PinnedMessage {
+  id         String   @id @default(uuid())
+  chatId     String
+  messageId  String
+  pinnedById String
+  pinnedAt   DateTime @default(now())
+
+  chat       Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  message    Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  pinnedBy   User     @relation(fields: [pinnedById], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, messageId])
+  @@map("pinned_messages")
+}
